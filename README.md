@@ -313,6 +313,30 @@ const useFishStore = create(
 
 [See the full documentation for this middleware.](https://zustand.docs.pmnd.rs/reference/integrations/persisting-store-data)
 
+## Sync middleware
+
+Keep a store in sync between browser tabs. Tabs can write at the same time, and will still end up with the same state.
+
+```jsx
+import { create } from 'zustand'
+import { sync } from 'zustand/middleware'
+
+const useCartStore = create(
+  sync(
+    (set) => ({
+      items: [],
+      coupon: '',
+      setCoupon: (coupon) => set({ coupon }),
+    }),
+    { name: 'cart' },
+  ),
+)
+```
+
+Each top-level key is a last-writer-wins register, ordered by a hybrid logical clock. So one tab changing `items` doesn't undo another one changing `coupon`, and a reaction to a change always wins over that change, whatever the system clocks say. If two tabs change the _same_ key at the same time, one of the changes is lost. That includes counters and arrays, so split data that is written concurrently into several keys. New tabs receive what has changed so far from the open ones.
+
+Functions are not synced, other values must be [cloneable](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm), and a removed key arrives as `undefined`. Use `filter: (key) => boolean` to keep keys private, `createChannel` to use something other than `BroadcastChannel`, e.g. a WebSocket, and `store.sync.close()` to stop. When combined with `persist`, put `sync` on the inside: `persist(sync(...))`.
+
 ## Immer middleware
 
 Immer is available as middleware too.
